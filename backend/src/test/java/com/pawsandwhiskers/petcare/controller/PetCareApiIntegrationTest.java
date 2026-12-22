@@ -41,6 +41,17 @@ class PetCareApiIntegrationTest {
     }
 
     @Test
+    void rootInfoAndMissingResourceReturnCleanResponses() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.webApp").value("http://localhost:5173"));
+
+        mockMvc.perform(get("/favicon.ico"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
     void fullPetAndAppointmentLifecycleWorksEndToEnd() throws Exception {
         String today = LocalDate.now().toString();
 
