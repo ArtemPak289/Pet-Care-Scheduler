@@ -111,32 +111,32 @@ export function AppointmentFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEdit ? 'Edit Appointment' : 'Schedule Appointment'}
+      title={isEdit ? 'Edit appointment' : 'Book a visit'}
       subtitle={
         isEdit
           ? `Update visit for ${editingAppointment?.petName} (${editingAppointment?.petId})`
-          : 'Book a vet visit, vaccination, grooming, or wellness checkup.'
+          : 'Schedule a vet exam, vaccine, grooming session, or wellness checkup.'
       }
     >
       {pets.length === 0 && !isEdit ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-2xl border border-[#e9c8ba] bg-[#fdf1ec] p-4 text-sm text-[#6d2c15]">
           Register a pet first before scheduling an appointment.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {formError ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+            <div className="rounded-2xl border border-[#e9c8ba] bg-[#fdf1ec] px-4 py-3 text-sm text-[#8e3315]">
               {formError}
             </div>
           ) : null}
 
           <div>
-            <label htmlFor="appt-pet" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="appt-pet" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Pet *
             </label>
             <select
               id="appt-pet"
-              className="input-field"
+              className="input-editorial"
               value={petId}
               onChange={(e) => setPetId(e.target.value)}
               disabled={isEdit}
@@ -148,35 +148,55 @@ export function AppointmentFormModal({
                 </option>
               ))}
             </select>
-            {errors.petId ? <p className="mt-1 text-xs text-rose-600">{errors.petId}</p> : null}
+            {errors.petId ? <p className="mt-1 text-xs text-[#b84420]">{errors.petId}</p> : null}
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold text-[#5c564e]">Visit Type *</span>
+            <div className="flex flex-wrap gap-2">
+              {APPOINTMENT_TYPES.map((item) => {
+                const selected = type === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => setType(item.value)}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      selected
+                        ? 'border-[#1e3a2f] bg-[#1e3a2f] text-white shadow-sm'
+                        : 'border-black/10 bg-white text-[#4e4943] hover:border-black/20 hover:bg-[#f5f0e7]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="appt-type" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
-                Appointment Type *
+              <label htmlFor="appt-datetime" className="mb-1 block text-xs font-semibold text-[#5c564e]">
+                Date &amp; Time *
               </label>
-              <select
-                id="appt-type"
-                className="input-field"
-                value={type}
-                onChange={(e) => setType(e.target.value as AppointmentType)}
-              >
-                {APPOINTMENT_TYPES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+              <input
+                id="appt-datetime"
+                type="datetime-local"
+                className="input-editorial tabular-nums"
+                value={dateTime}
+                onChange={(e) => setDateTime(e.target.value)}
+                required
+              />
+              {errors.dateTime ? <p className="mt-1 text-xs text-[#b84420]">{errors.dateTime}</p> : null}
             </div>
 
             <div>
-              <label htmlFor="appt-status" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+              <label htmlFor="appt-status" className="mb-1 block text-xs font-semibold text-[#5c564e]">
                 Status
               </label>
               <select
                 id="appt-status"
-                className="input-field"
+                className="input-editorial"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as AppointmentStatus)}
               >
@@ -190,48 +210,33 @@ export function AppointmentFormModal({
           </div>
 
           <div>
-            <label htmlFor="appt-datetime" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
-              Date &amp; Time *
-            </label>
-            <input
-              id="appt-datetime"
-              type="datetime-local"
-              className="input-field"
-              value={dateTime}
-              onChange={(e) => setDateTime(e.target.value)}
-              required
-            />
-            {errors.dateTime ? <p className="mt-1 text-xs text-rose-600">{errors.dateTime}</p> : null}
-          </div>
-
-          <div>
-            <label htmlFor="appt-notes" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
-              Notes <span className="font-normal normal-case text-[#7b8b88]">(optional)</span>
+            <label htmlFor="appt-notes" className="mb-1 block text-xs font-semibold text-[#5c564e]">
+              Notes <span className="font-normal text-[#8e877c]">(optional)</span>
             </label>
             <textarea
               id="appt-notes"
               rows={3}
-              className="input-field resize-none"
+              className="input-editorial resize-none"
               placeholder="Symptoms, vaccine name, grooming preferences..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
 
-          <div className="flex justify-end gap-2.5 border-t border-[#eceae1] pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-black/6 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[#d5d1c3] bg-white px-4 py-2 text-sm font-medium text-[#2c3d3a] transition hover:bg-[#f6f5f0]"
+              className="rounded-full border border-black/12 bg-white px-5 py-2 text-sm font-medium text-[#1c1917] transition hover:bg-[#f2ede4]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60"
+              className="rounded-full bg-[#c85a32] px-6 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a94724] disabled:opacity-60"
             >
-              {submitting ? 'Saving...' : isEdit ? 'Update Appointment' : 'Schedule Visit'}
+              {submitting ? 'Saving...' : isEdit ? 'Update Visit' : 'Book Visit'}
             </button>
           </div>
         </form>
