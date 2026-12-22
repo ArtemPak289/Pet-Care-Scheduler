@@ -2,14 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import type { PetCreatePayload, PetDetail, PetUpdatePayload } from '../types';
 import { SPECIES_PRESETS, toDateInputValue } from '../utils/format';
+import { getPetPortraitKey, PORTRAIT_PRESETS, savePetPortraitKey } from '../utils/petPhotos';
 import { Modal } from './Modal';
 
 interface PetFormModalProps {
   open: boolean;
   editingPet: PetDetail | null;
   onClose: () => void;
-  onCreate: (payload: PetCreatePayload) => Promise<void>;
-  onUpdate: (id: string, payload: PetUpdatePayload) => Promise<void>;
+  onCreate: (payload: PetCreatePayload, portraitKey?: string) => Promise<void>;
+  onUpdate: (id: string, payload: PetUpdatePayload, portraitKey?: string) => Promise<void>;
 }
 
 export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: PetFormModalProps) {
@@ -23,6 +24,7 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
   const [contactInfo, setContactInfo] = useState('');
   const [registrationDate, setRegistrationDate] = useState(toDateInputValue());
   const [notes, setNotes] = useState('');
+  const [portraitKey, setPortraitKey] = useState('bella');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -41,6 +43,7 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
       setContactInfo(editingPet.contactInfo);
       setRegistrationDate(toDateInputValue(editingPet.registrationDate));
       setNotes(editingPet.notes ?? '');
+      setPortraitKey(getPetPortraitKey(editingPet.id, editingPet.species));
     } else {
       setId('');
       setName('');
@@ -51,6 +54,7 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
       setContactInfo('');
       setRegistrationDate(toDateInputValue());
       setNotes('');
+      setPortraitKey('bella');
     }
   }, [open, editingPet]);
 
@@ -62,7 +66,13 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
     if (!name.trim()) next.name = 'Pet name is required.';
     if (!species.trim()) next.species = 'Species is required.';
     const parsedAge = Number(age);
-    if (age.trim() === '' || Number.isNaN(parsedAge) || !Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 100) {
+    if (
+      age.trim() === '' ||
+      Number.isNaN(parsedAge) ||
+      !Number.isInteger(parsedAge) ||
+      parsedAge < 0 ||
+      parsedAge > 100
+    ) {
       next.age = 'Age must be a whole number between 0 and 100.';
     }
     if (!ownerName.trim()) next.ownerName = 'Owner name is required.';
@@ -85,28 +95,36 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
     try {
       const parsedAge = Number.parseInt(age, 10);
       if (isEdit && editingPet) {
-        await onUpdate(editingPet.id, {
-          name: name.trim(),
-          species: species.trim(),
-          breed: breed.trim() || undefined,
-          age: parsedAge,
-          ownerName: ownerName.trim(),
-          contactInfo: contactInfo.trim(),
-          registrationDate,
-          notes: notes.trim() || undefined,
-        });
+        savePetPortraitKey(editingPet.id, portraitKey);
+        await onUpdate(
+          editingPet.id,
+          {
+            name: name.trim(),
+            species: species.trim(),
+            breed: breed.trim() || undefined,
+            age: parsedAge,
+            ownerName: ownerName.trim(),
+            contactInfo: contactInfo.trim(),
+            registrationDate,
+            notes: notes.trim() || undefined,
+          },
+          portraitKey,
+        );
       } else {
-        await onCreate({
-          id: id.trim() || undefined,
-          name: name.trim(),
-          species: species.trim(),
-          breed: breed.trim() || undefined,
-          age: parsedAge,
-          ownerName: ownerName.trim(),
-          contactInfo: contactInfo.trim(),
-          registrationDate,
-          notes: notes.trim() || undefined,
-        });
+        await onCreate(
+          {
+            id: id.trim() || undefined,
+            name: name.trim(),
+            species: species.trim(),
+            breed: breed.trim() || undefined,
+            age: parsedAge,
+            ownerName: ownerName.trim(),
+            contactInfo: contactInfo.trim(),
+            registrationDate,
+            notes: notes.trim() || undefined,
+          },
+          portraitKey,
+        );
       }
       onClose();
     } catch (err) {
@@ -127,64 +145,92 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
     <Modal
       open={open}
       onClose={onClose}
-      title={isEdit ? `Edit ${editingPet?.name}` : 'Register a New Pet'}
+      title={isEdit ? `Edit ${editingPet?.name}` : 'Register a new pet'}
       subtitle={
         isEdit
           ? `Update profile details for ${editingPet?.id}`
-          : 'Add a pet profile to track appointments and vet reminders.'
+          : 'Create a studio profile to track visits and vet reminders.'
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+          <div className="rounded-2xl border border-[#e9c8ba] bg-[#fdf1ec] px-4 py-3 text-sm text-[#8e3315]">
             {formError}
           </div>
         ) : null}
 
+        <div>
+          <span className="mb-2 block text-xs font-semibold text-[#5c564e]">Studio Portrait</span>
+          <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+            {PORTRAIT_PRESETS.map((preset) => {
+              const selected = portraitKey === preset.key;
+              return (
+                <button
+                  key={preset.key}
+                  type="button"
+                  onClick={() => setPortraitKey(preset.key)}
+                  className={`group flex shrink-0 flex-col items-center gap-1 rounded-2xl p-1.5 transition ${
+                    selected
+                      ? 'bg-[#f2ede4] ring-2 ring-[#1e3a2f]'
+                      : 'hover:bg-[#f5f0e7]'
+                  }`}
+                >
+                  <img
+                    src={preset.src}
+                    alt={preset.label}
+                    className="h-12 w-12 rounded-xl object-cover object-top"
+                  />
+                  <span className="text-[10px] font-semibold text-[#4e4943]">{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="pet-id" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
-              Pet ID <span className="font-normal normal-case text-[#7b8b88]">(optional)</span>
+            <label htmlFor="pet-id" className="mb-1 block text-xs font-semibold text-[#5c564e]">
+              Pet ID <span className="font-normal text-[#8e877c]">(optional)</span>
             </label>
             <input
               id="pet-id"
               type="text"
-              className="input-field"
+              className="input-editorial"
               placeholder="Auto (e.g. PET-007)"
               value={id}
               onChange={(e) => setId(e.target.value)}
               disabled={isEdit}
             />
-            {errors.id ? <p className="mt-1 text-xs text-rose-600">{errors.id}</p> : null}
+            {errors.id ? <p className="mt-1 text-xs text-[#b84420]">{errors.id}</p> : null}
           </div>
 
           <div>
-            <label htmlFor="pet-name" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="pet-name" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Pet Name *
             </label>
             <input
               id="pet-name"
               type="text"
-              className="input-field"
+              className="input-editorial"
               placeholder="e.g. Oliver"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
-            {errors.name ? <p className="mt-1 text-xs text-rose-600">{errors.name}</p> : null}
+            {errors.name ? <p className="mt-1 text-xs text-[#b84420]">{errors.name}</p> : null}
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="pet-species" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="pet-species" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Species *
             </label>
             <input
               id="pet-species"
               list="species-options"
               type="text"
-              className="input-field"
+              className="input-editorial"
               placeholder="Dog, Cat..."
               value={species}
               onChange={(e) => setSpecies(e.target.value)}
@@ -195,17 +241,17 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
                 <option key={preset} value={preset} />
               ))}
             </datalist>
-            {errors.species ? <p className="mt-1 text-xs text-rose-600">{errors.species}</p> : null}
+            {errors.species ? <p className="mt-1 text-xs text-[#b84420]">{errors.species}</p> : null}
           </div>
 
           <div>
-            <label htmlFor="pet-breed" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="pet-breed" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Breed
             </label>
             <input
               id="pet-breed"
               type="text"
-              className="input-field"
+              className="input-editorial"
               placeholder="e.g. Corgi"
               value={breed}
               onChange={(e) => setBreed(e.target.value)}
@@ -213,7 +259,7 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
           </div>
 
           <div>
-            <label htmlFor="pet-age" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="pet-age" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Age (yrs) *
             </label>
             <input
@@ -221,93 +267,93 @@ export function PetFormModal({ open, editingPet, onClose, onCreate, onUpdate }: 
               type="number"
               min={0}
               max={100}
-              className="input-field"
+              className="input-editorial tabular-nums"
               value={age}
               onChange={(e) => setAge(e.target.value)}
               required
             />
-            {errors.age ? <p className="mt-1 text-xs text-rose-600">{errors.age}</p> : null}
+            {errors.age ? <p className="mt-1 text-xs text-[#b84420]">{errors.age}</p> : null}
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="pet-owner" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="pet-owner" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Owner Name *
             </label>
             <input
               id="pet-owner"
               type="text"
-              className="input-field"
+              className="input-editorial"
               placeholder="e.g. Jordan Lee"
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
               required
             />
-            {errors.ownerName ? <p className="mt-1 text-xs text-rose-600">{errors.ownerName}</p> : null}
+            {errors.ownerName ? <p className="mt-1 text-xs text-[#b84420]">{errors.ownerName}</p> : null}
           </div>
 
           <div>
-            <label htmlFor="pet-reg-date" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+            <label htmlFor="pet-reg-date" className="mb-1 block text-xs font-semibold text-[#5c564e]">
               Registration Date *
             </label>
             <input
               id="pet-reg-date"
               type="date"
               max={toDateInputValue()}
-              className="input-field"
+              className="input-editorial tabular-nums"
               value={registrationDate}
               onChange={(e) => setRegistrationDate(e.target.value)}
               required
             />
             {errors.registrationDate ? (
-              <p className="mt-1 text-xs text-rose-600">{errors.registrationDate}</p>
+              <p className="mt-1 text-xs text-[#b84420]">{errors.registrationDate}</p>
             ) : null}
           </div>
         </div>
 
         <div>
-          <label htmlFor="pet-contact" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
+          <label htmlFor="pet-contact" className="mb-1 block text-xs font-semibold text-[#5c564e]">
             Contact Info (Phone / Email) *
           </label>
           <input
             id="pet-contact"
             type="text"
-            className="input-field"
+            className="input-editorial"
             placeholder="e.g. jordan@example.com · (555) 123-4567"
             value={contactInfo}
             onChange={(e) => setContactInfo(e.target.value)}
             required
           />
-          {errors.contactInfo ? <p className="mt-1 text-xs text-rose-600">{errors.contactInfo}</p> : null}
+          {errors.contactInfo ? <p className="mt-1 text-xs text-[#b84420]">{errors.contactInfo}</p> : null}
         </div>
 
         <div>
-          <label htmlFor="pet-notes" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#4f615e]">
-            Care Notes <span className="font-normal normal-case text-[#7b8b88]">(optional)</span>
+          <label htmlFor="pet-notes" className="mb-1 block text-xs font-semibold text-[#5c564e]">
+            Care Notes <span className="font-normal text-[#8e877c]">(optional)</span>
           </label>
           <textarea
             id="pet-notes"
             rows={2}
-            className="input-field resize-none"
+            className="input-editorial resize-none"
             placeholder="Allergies, temperament, carrier preferences..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-[#eceae1] pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-black/6 pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#d5d1c3] bg-white px-4 py-2 text-sm font-medium text-[#2c3d3a] transition hover:bg-[#f6f5f0]"
+            className="rounded-full border border-black/12 bg-white px-5 py-2 text-sm font-medium text-[#1c1917] transition hover:bg-[#f2ede4]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60"
+            className="rounded-full bg-[#1e3a2f] px-6 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2c5243] disabled:opacity-60"
           >
             {submitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Register Pet'}
           </button>

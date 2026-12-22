@@ -45,6 +45,7 @@ describe('PetFormModal', () => {
           ownerName: 'Taylor',
           contactInfo: 'taylor@example.com',
         }),
+        'bella',
       );
       expect(onClose).toHaveBeenCalled();
     });

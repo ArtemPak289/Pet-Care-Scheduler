@@ -1,18 +1,57 @@
-import type { AppointmentStatus, AppointmentType } from '../types';
+import type { Appointment, AppointmentStatus, AppointmentType } from '../types';
 
-export const APPOINTMENT_TYPES: { value: AppointmentType; label: string; badgeClass: string }[] = [
-  { value: 'VET_VISIT', label: 'Vet Visit', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
-  { value: 'VACCINATION', label: 'Vaccination', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
-  { value: 'GROOMING', label: 'Grooming', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
-  { value: 'DENTAL', label: 'Dental Care', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  { value: 'CHECKUP', label: 'Wellness Checkup', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  { value: 'OTHER', label: 'Other', badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' },
+export const APPOINTMENT_TYPES: {
+  value: AppointmentType;
+  label: string;
+  badgeClass: string;
+  dotColor: string;
+}[] = [
+  {
+    value: 'VET_VISIT',
+    label: 'Vet Visit',
+    badgeClass: 'bg-[#e6efea] text-[#1e3a2f] border-[#c9dcd1]',
+    dotColor: '#1e3a2f',
+  },
+  {
+    value: 'VACCINATION',
+    label: 'Vaccination',
+    badgeClass: 'bg-[#e8eff6] text-[#224563] border-[#c8d8e8]',
+    dotColor: '#2d628f',
+  },
+  {
+    value: 'GROOMING',
+    label: 'Grooming',
+    badgeClass: 'bg-[#f8ece5] text-[#9b3d1e] border-[#eccbbd]',
+    dotColor: '#c85a32',
+  },
+  {
+    value: 'DENTAL',
+    label: 'Dental Care',
+    badgeClass: 'bg-[#eeeaf5] text-[#4c3975] border-[#d8d0ea]',
+    dotColor: '#66509c',
+  },
+  {
+    value: 'CHECKUP',
+    label: 'Wellness Checkup',
+    badgeClass: 'bg-[#edf2ea] text-[#355a3b] border-[#d0ddcb]',
+    dotColor: '#45764c',
+  },
+  {
+    value: 'OTHER',
+    label: 'Other',
+    badgeClass: 'bg-[#f2ede4] text-[#554f47] border-[#ded6c8]',
+    dotColor: '#81786d',
+  },
 ];
 
 export const APPOINTMENT_STATUSES: { value: AppointmentStatus; label: string; badgeClass: string }[] = [
-  { value: 'SCHEDULED', label: 'Scheduled', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
-  { value: 'COMPLETED', label: 'Completed', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  { value: 'CANCELLED', label: 'Cancelled', badgeClass: 'bg-stone-100 text-stone-600 border-stone-200 line-through decoration-stone-400' },
+  { value: 'SCHEDULED', label: 'Scheduled', badgeClass: 'bg-[#f4f1ea] text-[#1e3a2f] border-[#d8d2c6]' },
+  { value: 'COMPLETED', label: 'Completed', badgeClass: 'bg-[#e4f0ea] text-[#1f5940] border-[#bdd8ca]' },
+  {
+    value: 'CANCELLED',
+    label: 'Cancelled',
+    badgeClass: 'bg-[#f2f0ec] text-[#7a746c] border-[#dedad3] line-through decoration-[#a59f96]',
+  },
 ];
 
 export const SPECIES_PRESETS = ['Dog', 'Cat', 'Rabbit', 'Bird', 'Reptile', 'Other'];
@@ -25,21 +64,21 @@ export function getAppointmentStatusMeta(status: AppointmentStatus) {
   return APPOINTMENT_STATUSES.find((item) => item.value === status) ?? APPOINTMENT_STATUSES[0];
 }
 
-export function getSpeciesStyle(species: string): { bg: string; text: string; ring: string; emoji: string } {
+export function getSpeciesStyle(species: string): { bg: string; text: string; ring: string; emoji: string; hex: string } {
   const key = species.trim().toLowerCase();
   switch (key) {
     case 'dog':
-      return { bg: 'bg-amber-100', text: 'text-amber-800', ring: 'border-amber-200', emoji: '🐶' };
+      return { bg: 'bg-[#f4e7d6]', text: 'text-[#6f4821]', ring: 'border-[#e3ccb0]', emoji: '🐶', hex: '#c85a32' };
     case 'cat':
-      return { bg: 'bg-teal-100', text: 'text-teal-800', ring: 'border-teal-200', emoji: '🐱' };
+      return { bg: 'bg-[#e0e8e3]', text: 'text-[#1e3a2f]', ring: 'border-[#c2d2c8]', emoji: '🐱', hex: '#1e3a2f' };
     case 'rabbit':
-      return { bg: 'bg-rose-100', text: 'text-rose-800', ring: 'border-rose-200', emoji: '🐰' };
+      return { bg: 'bg-[#f3e5e0]', text: 'text-[#7c4134]', ring: 'border-[#e5cbc1]', emoji: '🐰', hex: '#d38a6d' };
     case 'bird':
-      return { bg: 'bg-sky-100', text: 'text-sky-800', ring: 'border-sky-200', emoji: '🐦' };
+      return { bg: 'bg-[#e4edf2]', text: 'text-[#2b4d63]', ring: 'border-[#c8dae3]', emoji: '🐦', hex: '#49738c' };
     case 'reptile':
-      return { bg: 'bg-lime-100', text: 'text-lime-800', ring: 'border-lime-200', emoji: '🦎' };
+      return { bg: 'bg-[#e7eee1]', text: 'text-[#3f592c]', ring: 'border-[#cddcc1]', emoji: '🦎', hex: '#638248' };
     default:
-      return { bg: 'bg-stone-200', text: 'text-stone-700', ring: 'border-stone-300', emoji: '🐾' };
+      return { bg: 'bg-[#ede7dc]', text: 'text-[#4e4943]', ring: 'border-[#d8cfc1]', emoji: '🐾', hex: '#8f8474' };
   }
 }
 
@@ -63,6 +102,23 @@ export function formatDateTime(isoDateTime: string | null | undefined): string {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+export function formatTimeOnly(isoDateTime: string | null | undefined): string {
+  if (!isoDateTime) return '';
+  const date = new Date(isoDateTime);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+export function formatDateBadge(isoDateTime: string): { day: string; month: string; weekday: string } {
+  const date = new Date(isoDateTime);
+  if (Number.isNaN(date.getTime())) return { day: '--', month: '', weekday: '' };
+  return {
+    day: String(date.getDate()).padStart(2, '0'),
+    month: date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }),
+  };
 }
 
 export function formatRelativeDay(isoDateTime: string | null | undefined, now: Date = new Date()): string {
@@ -114,4 +170,20 @@ export function formatDaysOverdue(days: number | null): string {
   if (days < 30) return `${days} days ago`;
   const months = Math.floor(days / 30.4375);
   return months === 1 ? '1 mo ago' : `${months} mos ago (${days}d)`;
+}
+
+export function groupAppointmentsByDay(items: Appointment[]): { key: string; label: string; badge: { day: string; month: string; weekday: string }; items: Appointment[] }[] {
+  const groups = new Map<string, Appointment[]>();
+  for (const item of items) {
+    const key = item.dateTime.slice(0, 10);
+    const list = groups.get(key) ?? [];
+    list.push(item);
+    groups.set(key, list);
+  }
+  return Array.from(groups.entries()).map(([key, dayItems]) => ({
+    key,
+    label: formatRelativeDay(dayItems[0].dateTime),
+    badge: formatDateBadge(dayItems[0].dateTime),
+    items: dayItems,
+  }));
 }

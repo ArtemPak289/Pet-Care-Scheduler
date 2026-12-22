@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -86,9 +86,19 @@ describe('App navigation and dashboard rendering', () => {
         let payload: unknown = [];
         if (url.includes('/reports/dashboard')) payload = mockDashboard;
         else if (url.includes('/reports/upcoming')) {
-          payload = { windowDays: 7, generatedAt: '2026-12-23T00:00:00', totalCount: 1, items: mockDashboard.upcomingAppointments };
+          payload = {
+            windowDays: 7,
+            generatedAt: '2026-12-23T00:00:00',
+            totalCount: 1,
+            items: mockDashboard.upcomingAppointments,
+          };
         } else if (url.includes('/reports/overdue-vet')) {
-          payload = { thresholdMonths: 6, generatedAt: '2026-12-23T00:00:00', totalCount: 1, items: mockDashboard.overduePets };
+          payload = {
+            thresholdMonths: 6,
+            generatedAt: '2026-12-23T00:00:00',
+            totalCount: 1,
+            items: mockDashboard.overduePets,
+          };
         } else if (url.includes('/pets')) {
           payload = mockPets;
         } else if (url.includes('/appointments')) {
@@ -102,18 +112,16 @@ describe('App navigation and dashboard rendering', () => {
     );
   });
 
-  it('loads dashboard metrics and switches across main views', async () => {
+  it('loads dashboard metrics, companions strip, and switches across views', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(await screen.findByText('Care Dashboard')).toBeInTheDocument();
-    expect(await screen.findByText('Bella')).toBeInTheDocument();
-    expect(screen.getByText('Milo')).toBeInTheDocument();
+    expect((await screen.findAllByText('Bella')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Milo')).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: 'Pets' }));
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Registered Pets' })).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('heading', { name: 'Registered Pets' })).toBeInTheDocument();
     expect(await screen.findByText(/Golden Retriever/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Appointments' }));
