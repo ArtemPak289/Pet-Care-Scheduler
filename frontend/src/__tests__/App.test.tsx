@@ -120,6 +120,13 @@ describe('App navigation and dashboard rendering', () => {
     expect((await screen.findAllByText('Bella')).length).toBeGreaterThan(0);
     expect((await screen.findAllByText('Milo')).length).toBeGreaterThan(0);
 
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toHaveLength(2);
+    const day = screen.getByRole('button', { name: /Dec 25/ });
+    await user.click(day);
+    expect(day).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'All visits' }));
+    expect(day).toHaveAttribute('aria-pressed', 'false');
+
     await user.click(screen.getByRole('button', { name: 'Pets' }));
     expect(await screen.findByRole('heading', { name: 'Registered Pets' })).toBeInTheDocument();
     expect(await screen.findByText(/Golden Retriever/)).toBeInTheDocument();

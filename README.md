@@ -14,9 +14,11 @@ PetCare Scheduler/
 └── start.sh       # Convenience script to start backend and frontend together
 ```
 
+For the Vite development server, set `API_TARGET` to proxy requests to a different Spring port. The default is `http://localhost:8080`.
+
 ## Features
 
-- **Dashboard**: KPI cards (Registered Pets, Upcoming in 7 Days, Overdue Vet Visits, Completed This Month), upcoming schedule feed, overdue vet alerts with one-click booking, and species distribution chart.
+- **Dashboard**: KPI cards (Registered Pets, Upcoming in 7 Days, Overdue Vet Visits, Completed This Month), upcoming schedule with a day filter, overdue vet alerts with one-click booking, and species distribution chart.
 - **Pet Management**: Register pets with custom or auto-generated IDs (`PET-001`, ...), species/breed, age, owner & contact details, registration date, and care notes. Search by ID/name/breed/owner, filter by species, edit profiles, or delete (cascading appointments).
 - **Appointment Scheduling**: Book Vet Visits, Vaccinations, Grooming, Dental Care, Wellness Checkups, or Other visits. Track statuses (`Scheduled`, `Completed`, `Cancelled`), filter by scope (`Upcoming`, `Past History`, `All Visits`), pet, type, and status.
 - **Pet Profile Drawer**: Full pet record with overdue warning banner and complete appointment history timeline with inline Complete / Cancel / Edit / Delete actions.

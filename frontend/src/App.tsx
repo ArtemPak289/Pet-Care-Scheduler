@@ -38,7 +38,6 @@ export default function App() {
 
   const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
   const [allPets, setAllPets] = useState<PetSummary[]>([]);
-  const [filteredPets, setFilteredPets] = useState<PetSummary[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [upcomingReport, setUpcomingReport] = useState<UpcomingReport | null>(null);
   const [overdueReport, setOverdueReport] = useState<OverdueVetReport | null>(null);
@@ -55,7 +54,6 @@ export default function App() {
   const [reportThresholdMonths, setReportThresholdMonths] = useState(6);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
-  const [loadingPets, setLoadingPets] = useState(false);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [loadingReports, setLoadingReports] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -116,24 +114,21 @@ export default function App() {
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'Unable to reach the PetCare backend API on localhost:8080.';
+          : 'Unable to reach the care service. Check your connection and retry.';
       setGlobalError(msg);
     } finally {
       setLoadingDashboard(false);
     }
   }, []);
 
-  const loadFilteredPets = useCallback(async () => {
-    setLoadingPets(true);
-    try {
-      const list = await api.listPets({ search: petSearch, species: petSpeciesFilter });
-      setFilteredPets(list);
-    } catch (err) {
-      pushToast('error', err instanceof Error ? err.message : 'Failed to load pets.');
-    } finally {
-      setLoadingPets(false);
-    }
-  }, [petSearch, petSpeciesFilter, pushToast]);
+  const filteredPets = useMemo(() => {
+    const query = petSearch.trim().toLowerCase();
+    return allPets.filter(pet =>
+      (petSpeciesFilter === 'all' || pet.species === petSpeciesFilter) &&
+      (!query || [pet.id, pet.name, pet.ownerName, pet.species, pet.breed]
+        .some(field => field?.toLowerCase().includes(query))),
+    );
+  }, [allPets, petSearch, petSpeciesFilter]);
 
   const loadAppointments = useCallback(async () => {
     setLoadingAppointments(true);
@@ -170,7 +165,11 @@ export default function App() {
 
   const refreshAllViews = useCallback(
     async (keepPetId?: string) => {
-      await Promise.all([loadCoreData(), loadFilteredPets(), loadAppointments(), loadReports()]);
+      await Promise.all([
+        loadCoreData(),
+        activeNav === 'appointments' && loadAppointments(),
+        activeNav === 'reports' && loadReports(),
+      ]);
       if (keepPetId) {
         try {
           const detail = await api.getPet(keepPetId);
@@ -180,7 +179,7 @@ export default function App() {
         }
       }
     },
-    [loadCoreData, loadFilteredPets, loadAppointments, loadReports],
+    [activeNav, loadCoreData, loadAppointments, loadReports],
   );
 
   useEffect(() => {
@@ -188,19 +187,12 @@ export default function App() {
   }, [loadCoreData]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadFilteredPets();
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [loadFilteredPets]);
+    if (activeNav === 'appointments') void loadAppointments();
+  }, [activeNav, loadAppointments]);
 
   useEffect(() => {
-    void loadAppointments();
-  }, [loadAppointments]);
-
-  useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    if (activeNav === 'reports') void loadReports();
+  }, [activeNav, loadReports]);
 
   const allSpecies = useMemo(() => {
     const unique = new Set<string>(allPets.map((pet) => pet.species));
@@ -325,7 +317,7 @@ export default function App() {
           onScheduleAppointment={() => openScheduleAppointment()}
         />
 
-        <main className="relative z-10 mx-auto max-w-[1320px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <main className="relative z-10 mx-auto max-w-[1320px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           {globalError ? (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e9c8ba] bg-[#fdf1ec] px-5 py-3.5 text-sm text-[#8e3315]">
               <span>{globalError}</span>
@@ -367,7 +359,7 @@ export default function App() {
                   allSpecies={allSpecies}
                   search={petSearch}
                   speciesFilter={petSpeciesFilter}
-                  loading={loadingPets}
+                  loading={loadingDashboard && !dashboard}
                   onSearchChange={setPetSearch}
                   onSpeciesFilterChange={setPetSpeciesFilter}
                   onOpenPet={(petId) => void openPetDetail(petId)}

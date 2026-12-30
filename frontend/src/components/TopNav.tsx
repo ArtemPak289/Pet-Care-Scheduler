@@ -28,7 +28,7 @@ export function TopNav({
 }: TopNavProps) {
   return (
     <header className="no-print sticky top-0 z-30 border-b border-black/6 bg-[#fbf9f5]/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="care-nav mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={() => onSelect('dashboard')}
@@ -37,7 +37,7 @@ export function TopNav({
           <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#1e3a2f] text-[#f5efe6] shadow-sm transition duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
             <PawPrint className="h-[18px] w-[18px]" />
           </span>
-          <span className="hidden sm:block">
+          <span className="block">
             <span className="block font-serif-editorial text-[17px] font-semibold leading-none tracking-tight text-[#1c1917]">
               Paws &amp; Whiskers
             </span>
@@ -91,17 +91,17 @@ export function TopNav({
             onClick={onOpenCommand}
             aria-label="Quick search"
             title="Quick search (⌘K)"
-            className="hidden items-center gap-2 rounded-full border border-black/10 bg-white/90 px-3 py-1.5 text-xs font-medium text-[#6f6960] transition hover:border-black/20 hover:text-[#1c1917] md:inline-flex"
+            className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/90 px-3 py-1.5 text-xs font-medium text-[#6f6960] transition hover:border-black/20 hover:text-[#1c1917] md:inline-flex"
           >
             <Search className="h-3.5 w-3.5" />
-            <span>Search</span>
-            <kbd className="rounded bg-[#f2ede4] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[#5b554d]">
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="hidden xl:inline rounded bg-[#f2ede4] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[#5b554d]">
               ⌘K
             </kbd>
           </button>
 
           <a
-            href="http://localhost:8080/swagger-ui.html"
+            href="/swagger-ui.html"
             target="_blank"
             rel="noreferrer"
             title="Open REST API Docs"
@@ -113,20 +113,20 @@ export function TopNav({
 
           <button
             type="button"
-            onClick={onRegisterPet}
+            aria-label="Add pet" onClick={onRegisterPet}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/12 bg-white px-3 text-xs font-semibold text-[#1c1917] transition hover:bg-[#f2ede4] sm:px-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Add Pet</span>
+            <span className="hidden sm:max-lg:inline xl:inline">Add Pet</span>
           </button>
 
           <button
             type="button"
-            onClick={onScheduleAppointment}
+            aria-label="Book visit" onClick={onScheduleAppointment}
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#c85a32] px-3.5 text-xs font-semibold text-white shadow-[0_6px_16px_-6px_rgba(200,90,50,0.65)] transition hover:-translate-y-[1px] hover:bg-[#a94724] sm:px-4"
           >
             <CalendarPlus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Book Visit</span>
+            <span className="hidden sm:max-lg:inline xl:inline">Book Visit</span>
           </button>
         </div>
       </div>

@@ -142,3 +142,69 @@
     break-inside: avoid;
   }
 }
+
+.care-stats {
+  border-top: 1px solid #1e3a2f26;
+  padding-top: 18px;
+}
+.care-stats > div {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+}
+.care-stats > div + div {
+  padding-left: 14px;
+  border-left: 1px solid #1e3a2f26;
+  border-radius: 0;
+}
+.care-stats p:first-child { font-size: 30px; }
+.portraits { scroll-snap-type: x proximity; scrollbar-width: thin; }
+.portrait {
+  background: #fffefa;
+  border: 1px solid #e9e2d7;
+  border-radius: 22px;
+  padding: 12px;
+  flex: 1 0 172px;
+  max-width: 250px;
+  scroll-snap-align: start;
+  overflow-wrap: anywhere;
+}
+.portrait:hover { border-color: #2f6f56; }
+.portrait p:first-child { font-size: 15px; }
+.agenda-days { display:flex; gap:6px; overflow:auto; padding:14px 20px; scrollbar-width:thin; }
+.agenda-days button {
+  flex: none;
+  border-radius: 24px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 13px;
+  background: #f5f0e7;
+  color: #1e3a2f;
+}
+.agenda-days button[aria-pressed=true] { background: #1e3a2f; color: white; }
+@media (max-width: 1023px) {
+  .care-nav { flex-wrap: wrap; gap: 8px; }
+  .care-nav nav { order: 3; width: 100%; justify-content: space-around; }
+  .care-nav nav button { flex: auto; justify-content:center; padding:8px 2px; gap:2px; }
+}
+@media (max-width: 639px) {
+  .care-nav { padding: 8px 10px; }
+  .care-nav > div { gap: 4px; }
+  .care-nav > div button { padding: 0 10px; height: 36px; }
+  .care-nav nav button { font-size: clamp(10px, 3vw, 13px); }
+  .care-hero > img { opacity: 1; height: 210px; object-position: right 40%; }
+  .care-hero > div[aria-hidden] { background: linear-gradient(transparent 130px, #f3ede2 210px); }
+  .care-hero > div:last-child { padding: 170px 18px 22px; }
+  .care-hero h1 { margin-top: 14px; }
+  .care-hero button { font-size: 12px; padding-inline: 12px; }
+  .care-stats { margin-top: 20px; }
+  .care-stats > div + div { padding-left: 6px; }
+  .care-stats p:last-child { font-size: 10px; }
+}
+@media (min-width: 1024px) {
+  .care-hero > div[aria-hidden] {
+    background: linear-gradient(90deg, #f3ede2 32%, #f3ede29c 51%, transparent 74%);
+  }
+}
