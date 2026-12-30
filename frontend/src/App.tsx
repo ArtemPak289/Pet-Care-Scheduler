@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from './api/client';
 import { AppointmentFormModal } from './components/AppointmentFormModal';
 import { CommandPalette } from './components/CommandPalette';
@@ -9,10 +9,7 @@ import { PetDetailDrawer } from './components/PetDetailDrawer';
 import { PetFormModal } from './components/PetFormModal';
 import { ToastContainer } from './components/ToastContainer';
 import { TopNav } from './components/TopNav';
-import { AppointmentsPage } from './pages/AppointmentsPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { PetsPage } from './pages/PetsPage';
-import { ReportsPage } from './pages/ReportsPage';
 import type {
   Appointment,
   AppointmentCreatePayload,
@@ -31,6 +28,18 @@ import type {
   UpcomingReport,
 } from './types';
 import { savePetPortraitKey } from './utils/petPhotos';
+
+const PetsPage = lazy(() =>
+  import('./pages/PetsPage').then(module => ({ default: module.PetsPage })),
+);
+
+const AppointmentsPage = lazy(() =>
+  import('./pages/AppointmentsPage').then(module => ({ default: module.AppointmentsPage })),
+);
+
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then(module => ({ default: module.ReportsPage })),
+);
 
 export default function App() {
   const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
@@ -353,57 +362,59 @@ export default function App() {
                 />
               ) : null}
 
-              {activeNav === 'pets' ? (
-                <PetsPage
-                  pets={filteredPets}
-                  allSpecies={allSpecies}
-                  search={petSearch}
-                  speciesFilter={petSpeciesFilter}
-                  loading={loadingDashboard && !dashboard}
-                  onSearchChange={setPetSearch}
-                  onSpeciesFilterChange={setPetSpeciesFilter}
-                  onOpenPet={(petId) => void openPetDetail(petId)}
-                  onRegisterPet={openRegisterPet}
-                />
-              ) : null}
+              <Suspense fallback={<p role="status" className="py-12 text-center">Loading care records…</p>}>
+                {activeNav === 'pets' ? (
+                  <PetsPage
+                    pets={filteredPets}
+                    allSpecies={allSpecies}
+                    search={petSearch}
+                    speciesFilter={petSpeciesFilter}
+                    loading={loadingDashboard && !dashboard}
+                    onSearchChange={setPetSearch}
+                    onSpeciesFilterChange={setPetSpeciesFilter}
+                    onOpenPet={(petId) => void openPetDetail(petId)}
+                    onRegisterPet={openRegisterPet}
+                  />
+                ) : null}
 
-              {activeNav === 'appointments' ? (
-                <AppointmentsPage
-                  appointments={appointments}
-                  pets={allPets}
-                  scope={apptScope}
-                  petFilter={apptPetFilter}
-                  typeFilter={apptTypeFilter}
-                  statusFilter={apptStatusFilter}
-                  loading={loadingAppointments}
-                  onScopeChange={setApptScope}
-                  onPetFilterChange={setApptPetFilter}
-                  onTypeFilterChange={setApptTypeFilter}
-                  onStatusFilterChange={setApptStatusFilter}
-                  onSchedule={() => openScheduleAppointment()}
-                  onOpenPet={(petId) => void openPetDetail(petId)}
-                  onEdit={openEditAppointment}
-                  onDelete={(appointment) => setConfirmTarget({ kind: 'appointment', appointment })}
-                  onChangeStatus={(appt, status) => void handleStatusChange(appt, status)}
-                />
-              ) : null}
+                {activeNav === 'appointments' ? (
+                  <AppointmentsPage
+                    appointments={appointments}
+                    pets={allPets}
+                    scope={apptScope}
+                    petFilter={apptPetFilter}
+                    typeFilter={apptTypeFilter}
+                    statusFilter={apptStatusFilter}
+                    loading={loadingAppointments}
+                    onScopeChange={setApptScope}
+                    onPetFilterChange={setApptPetFilter}
+                    onTypeFilterChange={setApptTypeFilter}
+                    onStatusFilterChange={setApptStatusFilter}
+                    onSchedule={() => openScheduleAppointment()}
+                    onOpenPet={(petId) => void openPetDetail(petId)}
+                    onEdit={openEditAppointment}
+                    onDelete={(appointment) => setConfirmTarget({ kind: 'appointment', appointment })}
+                    onChangeStatus={(appt, status) => void handleStatusChange(appt, status)}
+                  />
+                ) : null}
 
-              {activeNav === 'reports' ? (
-                <ReportsPage
-                  totalPets={allPets.length}
-                  upcomingReport={upcomingReport}
-                  overdueReport={overdueReport}
-                  windowDays={reportWindowDays}
-                  thresholdMonths={reportThresholdMonths}
-                  loading={loadingReports}
-                  exporting={exporting}
-                  onWindowDaysChange={setReportWindowDays}
-                  onThresholdMonthsChange={setReportThresholdMonths}
-                  onOpenPet={(petId) => void openPetDetail(petId)}
-                  onBookVetVisit={(petId) => openScheduleAppointment(petId, 'VET_VISIT')}
-                  onExportJson={() => void handleExportJson()}
-                />
-              ) : null}
+                {activeNav === 'reports' ? (
+                  <ReportsPage
+                    totalPets={allPets.length}
+                    upcomingReport={upcomingReport}
+                    overdueReport={overdueReport}
+                    windowDays={reportWindowDays}
+                    thresholdMonths={reportThresholdMonths}
+                    loading={loadingReports}
+                    exporting={exporting}
+                    onWindowDaysChange={setReportWindowDays}
+                    onThresholdMonthsChange={setReportThresholdMonths}
+                    onOpenPet={(petId) => void openPetDetail(petId)}
+                    onBookVetVisit={(petId) => openScheduleAppointment(petId, 'VET_VISIT')}
+                    onExportJson={() => void handleExportJson()}
+                  />
+                ) : null}
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>
