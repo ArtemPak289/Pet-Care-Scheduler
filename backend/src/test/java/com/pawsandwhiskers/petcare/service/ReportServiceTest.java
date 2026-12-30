@@ -7,6 +7,7 @@ import com.pawsandwhiskers.petcare.model.Appointment;
 import com.pawsandwhiskers.petcare.model.AppointmentStatus;
 import com.pawsandwhiskers.petcare.model.AppointmentType;
 import com.pawsandwhiskers.petcare.model.Pet;
+import com.pawsandwhiskers.petcare.repository.AppointmentRepository;
 import com.pawsandwhiskers.petcare.repository.PetRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,9 @@ class ReportServiceTest {
     @Mock
     private PetRepository petRepository;
 
+    @Mock
+    private AppointmentRepository appointments;
+
     private ReportService reportService;
     private LocalDateTime now;
 
@@ -33,7 +37,7 @@ class ReportServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), ZoneOffset.UTC);
         now = LocalDateTime.now(fixedClock);
-        reportService = new ReportService(petRepository, fixedClock);
+        reportService = new ReportService(petRepository, appointments, fixedClock);
     }
 
     @Test
@@ -57,6 +61,8 @@ class ReportServiceTest {
 
         when(petRepository.findAllWithAppointments()).thenReturn(List.of(healthy, overdue, neverVisited));
 
+        when(appointments.findInWindow(AppointmentStatus.SCHEDULED, now, now.plusDays(7)))
+                .thenReturn(List.of(healthy.getAppointments().get(1), overdue.getAppointments().get(1)));
         UpcomingAppointmentReportResponse upcoming = reportService.getUpcomingReport(7);
         assertEquals(2, upcoming.totalCount());
         assertEquals("Healthy", upcoming.items().get(0).petName());

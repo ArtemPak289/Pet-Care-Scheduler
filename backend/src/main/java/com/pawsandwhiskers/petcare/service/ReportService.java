@@ -4,6 +4,7 @@ import com.pawsandwhiskers.petcare.dto.*;
 import com.pawsandwhiskers.petcare.model.Appointment;
 import com.pawsandwhiskers.petcare.model.AppointmentStatus;
 import com.pawsandwhiskers.petcare.model.Pet;
+import com.pawsandwhiskers.petcare.repository.AppointmentRepository;
 import com.pawsandwhiskers.petcare.repository.PetRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,10 +21,12 @@ import java.util.stream.Collectors;
 public class ReportService {
 
     private final PetRepository petRepository;
+    private final AppointmentRepository appointments;
     private final Clock clock;
 
-    public ReportService(PetRepository petRepository, Clock clock) {
+    public ReportService(PetRepository petRepository, AppointmentRepository appointments, Clock clock) {
         this.petRepository = petRepository;
+        this.appointments = appointments;
         this.clock = clock;
     }
 
@@ -35,8 +38,8 @@ public class ReportService {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime end = now.plusDays(windowDays);
 
-        List<Pet> pets = petRepository.findAllWithAppointments();
-        List<AppointmentResponse> items = computeUpcoming(pets, now, end);
+        List<AppointmentResponse> items = appointments.findInWindow(AppointmentStatus.SCHEDULED, now, end)
+                .stream().map(PetCareMapper::toAppointmentResponse).toList();
         return new UpcomingAppointmentReportResponse(windowDays, now, items.size(), items);
     }
 

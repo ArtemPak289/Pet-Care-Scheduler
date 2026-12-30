@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from './api/client';
 import { AppointmentFormModal } from './components/AppointmentFormModal';
 import { CommandPalette } from './components/CommandPalette';
@@ -9,10 +9,7 @@ import { PetDetailDrawer } from './components/PetDetailDrawer';
 import { PetFormModal } from './components/PetFormModal';
 import { ToastContainer } from './components/ToastContainer';
 import { TopNav } from './components/TopNav';
-import { AppointmentsPage } from './pages/AppointmentsPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { PetsPage } from './pages/PetsPage';
-import { ReportsPage } from './pages/ReportsPage';
 import type {
   Appointment,
   AppointmentCreatePayload,
@@ -32,13 +29,24 @@ import type {
 } from './types';
 import { savePetPortraitKey } from './utils/petPhotos';
 
+const PetsPage = lazy(() =>
+  import('./pages/PetsPage').then(module => ({ default: module.PetsPage })),
+);
+
+const AppointmentsPage = lazy(() =>
+  import('./pages/AppointmentsPage').then(module => ({ default: module.AppointmentsPage })),
+);
+
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then(module => ({ default: module.ReportsPage })),
+);
+
 export default function App() {
   const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
   const [commandOpen, setCommandOpen] = useState(false);
 
   const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
   const [allPets, setAllPets] = useState<PetSummary[]>([]);
-  const [filteredPets, setFilteredPets] = useState<PetSummary[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [upcomingReport, setUpcomingReport] = useState<UpcomingReport | null>(null);
   const [overdueReport, setOverdueReport] = useState<OverdueVetReport | null>(null);
@@ -55,7 +63,6 @@ export default function App() {
   const [reportThresholdMonths, setReportThresholdMonths] = useState(6);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
-  const [loadingPets, setLoadingPets] = useState(false);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [loadingReports, setLoadingReports] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -116,24 +123,21 @@ export default function App() {
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'Unable to reach the PetCare backend API on localhost:8080.';
+          : 'Unable to reach the care service. Check your connection and retry.';
       setGlobalError(msg);
     } finally {
       setLoadingDashboard(false);
     }
   }, []);
 
-  const loadFilteredPets = useCallback(async () => {
-    setLoadingPets(true);
-    try {
-      const list = await api.listPets({ search: petSearch, species: petSpeciesFilter });
-      setFilteredPets(list);
-    } catch (err) {
-      pushToast('error', err instanceof Error ? err.message : 'Failed to load pets.');
-    } finally {
-      setLoadingPets(false);
-    }
-  }, [petSearch, petSpeciesFilter, pushToast]);
+  const filteredPets = useMemo(() => {
+    const query = petSearch.trim().toLowerCase();
+    return allPets.filter(pet =>
+      (petSpeciesFilter === 'all' || pet.species === petSpeciesFilter) &&
+      (!query || [pet.id, pet.name, pet.ownerName, pet.species, pet.breed]
+        .some(field => field?.toLowerCase().includes(query))),
+    );
+  }, [allPets, petSearch, petSpeciesFilter]);
 
   const loadAppointments = useCallback(async () => {
     setLoadingAppointments(true);
@@ -170,7 +174,11 @@ export default function App() {
 
   const refreshAllViews = useCallback(
     async (keepPetId?: string) => {
-      await Promise.all([loadCoreData(), loadFilteredPets(), loadAppointments(), loadReports()]);
+      await Promise.all([
+        loadCoreData(),
+        activeNav === 'appointments' && loadAppointments(),
+        activeNav === 'reports' && loadReports(),
+      ]);
       if (keepPetId) {
         try {
           const detail = await api.getPet(keepPetId);
@@ -180,7 +188,7 @@ export default function App() {
         }
       }
     },
-    [loadCoreData, loadFilteredPets, loadAppointments, loadReports],
+    [activeNav, loadCoreData, loadAppointments, loadReports],
   );
 
   useEffect(() => {
@@ -188,19 +196,12 @@ export default function App() {
   }, [loadCoreData]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadFilteredPets();
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [loadFilteredPets]);
+    if (activeNav === 'appointments') void loadAppointments();
+  }, [activeNav, loadAppointments]);
 
   useEffect(() => {
-    void loadAppointments();
-  }, [loadAppointments]);
-
-  useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    if (activeNav === 'reports') void loadReports();
+  }, [activeNav, loadReports]);
 
   const allSpecies = useMemo(() => {
     const unique = new Set<string>(allPets.map((pet) => pet.species));
@@ -325,7 +326,7 @@ export default function App() {
           onScheduleAppointment={() => openScheduleAppointment()}
         />
 
-        <main className="relative z-10 mx-auto max-w-[1320px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <main className="relative z-10 mx-auto max-w-[1320px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           {globalError ? (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e9c8ba] bg-[#fdf1ec] px-5 py-3.5 text-sm text-[#8e3315]">
               <span>{globalError}</span>
@@ -361,57 +362,59 @@ export default function App() {
                 />
               ) : null}
 
-              {activeNav === 'pets' ? (
-                <PetsPage
-                  pets={filteredPets}
-                  allSpecies={allSpecies}
-                  search={petSearch}
-                  speciesFilter={petSpeciesFilter}
-                  loading={loadingPets}
-                  onSearchChange={setPetSearch}
-                  onSpeciesFilterChange={setPetSpeciesFilter}
-                  onOpenPet={(petId) => void openPetDetail(petId)}
-                  onRegisterPet={openRegisterPet}
-                />
-              ) : null}
+              <Suspense fallback={<p role="status" className="py-12 text-center">Loading care records…</p>}>
+                {activeNav === 'pets' ? (
+                  <PetsPage
+                    pets={filteredPets}
+                    allSpecies={allSpecies}
+                    search={petSearch}
+                    speciesFilter={petSpeciesFilter}
+                    loading={loadingDashboard && !dashboard}
+                    onSearchChange={setPetSearch}
+                    onSpeciesFilterChange={setPetSpeciesFilter}
+                    onOpenPet={(petId) => void openPetDetail(petId)}
+                    onRegisterPet={openRegisterPet}
+                  />
+                ) : null}
 
-              {activeNav === 'appointments' ? (
-                <AppointmentsPage
-                  appointments={appointments}
-                  pets={allPets}
-                  scope={apptScope}
-                  petFilter={apptPetFilter}
-                  typeFilter={apptTypeFilter}
-                  statusFilter={apptStatusFilter}
-                  loading={loadingAppointments}
-                  onScopeChange={setApptScope}
-                  onPetFilterChange={setApptPetFilter}
-                  onTypeFilterChange={setApptTypeFilter}
-                  onStatusFilterChange={setApptStatusFilter}
-                  onSchedule={() => openScheduleAppointment()}
-                  onOpenPet={(petId) => void openPetDetail(petId)}
-                  onEdit={openEditAppointment}
-                  onDelete={(appointment) => setConfirmTarget({ kind: 'appointment', appointment })}
-                  onChangeStatus={(appt, status) => void handleStatusChange(appt, status)}
-                />
-              ) : null}
+                {activeNav === 'appointments' ? (
+                  <AppointmentsPage
+                    appointments={appointments}
+                    pets={allPets}
+                    scope={apptScope}
+                    petFilter={apptPetFilter}
+                    typeFilter={apptTypeFilter}
+                    statusFilter={apptStatusFilter}
+                    loading={loadingAppointments}
+                    onScopeChange={setApptScope}
+                    onPetFilterChange={setApptPetFilter}
+                    onTypeFilterChange={setApptTypeFilter}
+                    onStatusFilterChange={setApptStatusFilter}
+                    onSchedule={() => openScheduleAppointment()}
+                    onOpenPet={(petId) => void openPetDetail(petId)}
+                    onEdit={openEditAppointment}
+                    onDelete={(appointment) => setConfirmTarget({ kind: 'appointment', appointment })}
+                    onChangeStatus={(appt, status) => void handleStatusChange(appt, status)}
+                  />
+                ) : null}
 
-              {activeNav === 'reports' ? (
-                <ReportsPage
-                  totalPets={allPets.length}
-                  upcomingReport={upcomingReport}
-                  overdueReport={overdueReport}
-                  windowDays={reportWindowDays}
-                  thresholdMonths={reportThresholdMonths}
-                  loading={loadingReports}
-                  exporting={exporting}
-                  onWindowDaysChange={setReportWindowDays}
-                  onThresholdMonthsChange={setReportThresholdMonths}
-                  onOpenPet={(petId) => void openPetDetail(petId)}
-                  onBookVetVisit={(petId) => openScheduleAppointment(petId, 'VET_VISIT')}
-                  onExportJson={() => void handleExportJson()}
-                />
-              ) : null}
+                {activeNav === 'reports' ? (
+                  <ReportsPage
+                    totalPets={allPets.length}
+                    upcomingReport={upcomingReport}
+                    overdueReport={overdueReport}
+                    windowDays={reportWindowDays}
+                    thresholdMonths={reportThresholdMonths}
+                    loading={loadingReports}
+                    exporting={exporting}
+                    onWindowDaysChange={setReportWindowDays}
+                    onThresholdMonthsChange={setReportThresholdMonths}
+                    onOpenPet={(petId) => void openPetDetail(petId)}
+                    onBookVetVisit={(petId) => openScheduleAppointment(petId, 'VET_VISIT')}
+                    onExportJson={() => void handleExportJson()}
+                  />
+                ) : null}
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>

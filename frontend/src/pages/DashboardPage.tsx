@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -48,6 +49,7 @@ export function DashboardPage({
   onScheduleAppointment,
   onQuickComplete,
 }: DashboardPageProps) {
+  const [day, setDay] = useState('');
   if (loading && !dashboard) {
     return (
       <div className="space-y-6 animate-pulse">
@@ -72,6 +74,11 @@ export function DashboardPage({
     overduePets: [],
   };
 
+  // Use the calendar date from the clinic's local ISO timestamps.
+  const dates = new Set(stats.upcomingAppointments.map(visit => visit.dateTime.slice(0, 10)));
+  const selectedDay = dates.has(day) ? day : '';
+  const agenda = stats.upcomingAppointments.filter(visit => visit.dateTime.startsWith(selectedDay));
+
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
@@ -79,13 +86,13 @@ export function DashboardPage({
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Editorial Hero Banner */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-[2rem] border border-black/8 bg-[#eee7db] shadow-[0_22px_54px_-28px_rgba(28,25,23,0.3)]"
+        className="care-hero relative overflow-hidden rounded-[2rem] border border-black/8 bg-[#eee7db] shadow-[0_22px_54px_-28px_rgba(28,25,23,0.3)]"
       >
         {/* Full-bleed editorial photograph */}
         <motion.img
@@ -101,22 +108,21 @@ export function DashboardPage({
           className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f3ede2] via-[#f3ede2]/92 to-[#f3ede2]/15 lg:from-[#f3ede2]/96 lg:via-[#f3ede2]/72 lg:to-transparent"
         />
 
-        <div className="relative z-10 flex min-h-[320px] flex-col justify-between p-7 sm:p-10 lg:min-h-[370px] lg:max-w-[58%]">
+        <div className="relative z-10 flex min-h-[320px] flex-col justify-between p-7 sm:p-8 lg:min-h-[335px] lg:max-w-[58%]">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/85 px-3.5 py-1 text-xs font-medium text-[#4e4943] ring-1 ring-black/6 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#2f6f56]" />
               {todayLabel}
             </p>
-            <h1 className="mt-5 font-serif-editorial text-4xl font-semibold leading-[1.04] tracking-tight text-[#1c1917] sm:text-5xl lg:text-[54px]">
+            <h1 className="mt-5 font-serif-editorial text-4xl font-semibold leading-[1.04] tracking-tight text-[#1e3a2f] sm:text-5xl lg:text-[60px]">
               Care Dashboard
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#46413b]">
               {stats.upcomingNext7DaysCount === 0
-                ? 'A calm week ahead — no upcoming appointments right now.'
-                : `${stats.upcomingNext7DaysCount} ${stats.upcomingNext7DaysCount === 1 ? 'visit' : 'visits'} coming up this week`}
-              {stats.overdueVetCount > 0
-                ? `, and ${stats.overdueVetCount} ${stats.overdueVetCount === 1 ? 'companion is' : 'companions are'} due for a vet checkup.`
-                : ' — every companion is current on vet care.'}
+                ? 'No visits scheduled in the next 7 days.'
+                : `${stats.upcomingNext7DaysCount} ${stats.upcomingNext7DaysCount === 1 ? 'visit' : 'visits'} in the next 7 days.`}
+              {stats.overdueVetCount > 0 &&
+                ` ${stats.overdueVetCount} ${stats.overdueVetCount === 1 ? 'pet needs' : 'pets need'} a checkup.`}
             </p>
 
             <div className="mt-6 flex flex-wrap gap-2.5">
@@ -139,16 +145,16 @@ export function DashboardPage({
             </div>
           </div>
 
-          <div className="mt-8 grid max-w-lg grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="care-stats mt-7 grid max-w-lg grid-cols-4 gap-2">
             {[
               { label: 'Pets', value: stats.totalPets, tone: 'text-[#1c1917]' },
-              { label: 'This week', value: stats.upcomingNext7DaysCount, tone: 'text-[#1e3a2f]' },
+              { label: 'Next 7 days', value: stats.upcomingNext7DaysCount, tone: 'text-[#1e3a2f]' },
               {
-                label: 'Overdue vet',
+                label: 'Vet overdue',
                 value: stats.overdueVetCount,
                 tone: stats.overdueVetCount > 0 ? 'text-[#c85a32]' : 'text-[#2f6f56]',
               },
-              { label: 'Done / mo', value: stats.completedThisMonthCount, tone: 'text-[#2f6f56]' },
+              { label: 'Completed', value: stats.completedThisMonthCount, tone: 'text-[#2f6f56]' },
             ].map((metric) => (
               <div
                 key={metric.label}
@@ -179,7 +185,7 @@ export function DashboardPage({
               See gallery <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
+          <div className="portraits flex gap-3 overflow-x-auto py-1">
             {pets.map((pet) => (
               <motion.button
                 key={pet.id}
@@ -187,13 +193,14 @@ export function DashboardPage({
                 whileHover={{ y: -4 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 26 }}
                 onClick={() => onOpenPet(pet.id)}
-                className="group flex shrink-0 flex-col items-center gap-2 text-center"
+                className="portrait group flex shrink-0 items-center gap-3 text-left"
+                aria-label={`${pet.name}, ${pet.species}, ${pet.overdueForVet ? 'vet check overdue' : 'vet up to date'}`}
               >
                 <div className="relative rounded-full p-1 ring-1 ring-black/8 transition group-hover:ring-2 group-hover:ring-[#1e3a2f]/40">
                   <img
                     src={getPetPhotoUrl(pet.id, pet.species)}
                     alt={pet.name}
-                    className="h-16 w-16 rounded-full object-cover object-top transition duration-300 group-hover:scale-105 sm:h-[72px] sm:w-[72px]"
+                    className="h-12 w-12 rounded-full object-cover object-top transition duration-300 group-hover:scale-105 sm:h-14 sm:w-14"
                   />
                   <span
                     title={pet.overdueForVet ? 'Overdue for vet visit' : 'Vet up to date'}
@@ -207,6 +214,9 @@ export function DashboardPage({
                     {pet.name}
                   </p>
                   <p className="text-[11px] text-[#837c72]">{pet.species}</p>
+                  <p className={pet.overdueForVet ? 'text-[11px] text-[#9b3d1e]' : 'text-[11px] text-[#2f6f56]'}>
+                    {pet.overdueForVet ? 'Checkup due' : 'Up to date'}
+                  </p>
                 </div>
               </motion.button>
             ))}
@@ -242,7 +252,18 @@ export function DashboardPage({
             </button>
           </div>
 
-          <div className="divide-y divide-black/5">
+          {dates.size > 0 && (
+            <div className="agenda-days" role="group" aria-label="Filter visits by day">
+              {['', ...dates].map(date => (
+                <button key={date} type="button" aria-pressed={selectedDay === date}
+                  onClick={() => setDay(date)}>
+                  {date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US',
+                    { weekday: 'short', day: 'numeric', month: 'short' }) : 'All visits'}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="divide-y divide-black/5" aria-live="polite">
             {stats.upcomingAppointments.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
                 <p className="font-serif-editorial text-xl text-[#1c1917]">All clear this week</p>
@@ -251,12 +272,12 @@ export function DashboardPage({
                 </p>
               </div>
             ) : (
-              stats.upcomingAppointments.map((appt) => {
+              agenda.map((appt) => {
                 const badge = formatDateBadge(appt.dateTime);
                 return (
                   <div
                     key={appt.id}
-                    className="group flex items-center gap-4 px-6 py-4 transition hover:bg-[#faf7f2]"
+                    className="group flex items-center gap-2 px-3 sm:gap-4 sm:px-6 py-4 transition hover:bg-[#faf7f2]"
                   >
                     <div className="w-12 shrink-0 text-center">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-[#c85a32]">
